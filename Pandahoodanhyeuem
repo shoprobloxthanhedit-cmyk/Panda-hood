@@ -1,0 +1,200 @@
+--// 🐼 PANDA HUB FINAL COMPLETE
+
+local player = game.Players.LocalPlayer
+local mouse = player:GetMouse()
+local HttpService = game:GetService("HttpService")
+
+-- SAFE HUMANOID
+local function getHumanoid()
+    local char = player.Character or player.CharacterAdded:Wait()
+    return char:FindFirstChildOfClass("Humanoid")
+end
+
+-- CONFIG
+local config = {
+    speed = 16,
+    auto = false,
+    delay = 0.2
+}
+
+pcall(function()
+    if readfile and isfile("panda_config.json") then
+        config = HttpService:JSONDecode(readfile("panda_config.json"))
+    end
+end)
+
+local function save()
+    pcall(function()
+        writefile("panda_config.json", HttpService:JSONEncode(config))
+    end)
+end
+
+-- GUI
+local gui = Instance.new("ScreenGui", player.PlayerGui)
+
+-- MAIN
+local main = Instance.new("Frame", gui)
+main.Size = UDim2.new(0,0,0,0)
+main.Position = UDim2.new(0.5,-325,0.5,-210)
+main.BackgroundColor3 = Color3.fromRGB(25,25,25)
+main.Active = true
+main.Draggable = true
+
+main:TweenSize(UDim2.new(0,650,0,420),"Out","Quart",0.4,true)
+
+Instance.new("UICorner", main)
+
+local stroke = Instance.new("UIStroke", main)
+stroke.Color = Color3.fromRGB(255,200,0)
+
+local gradient = Instance.new("UIGradient", main)
+gradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(255,200,0)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(255,120,0))
+}
+
+-- TITLE
+local title = Instance.new("TextLabel", main)
+title.Size = UDim2.new(1,0,0,50)
+title.Text = "🐼 PANDA HUB FINAL"
+title.TextScaled = true
+title.BackgroundTransparency = 1
+title.TextColor3 = Color3.new(1,1,1)
+
+-- AUTHOR
+local author = Instance.new("TextLabel", main)
+author.Size = UDim2.new(1,0,0,20)
+author.Position = UDim2.new(0,0,0,45)
+author.Text = "Creator: HàDuyThành"
+author.BackgroundTransparency = 1
+author.TextScaled = true
+
+-- 🔔 NOTIFICATION SYSTEM
+local notifGui = Instance.new("ScreenGui", player.PlayerGui)
+local notifFrame = Instance.new("Frame", notifGui)
+notifFrame.Size = UDim2.new(0,300,1,0)
+notifFrame.Position = UDim2.new(0,-320,0,0)
+notifFrame.BackgroundTransparency = 1
+
+local UIList = Instance.new("UIListLayout", notifFrame)
+UIList.Padding = UDim.new(0,10)
+
+function Notify(title, text, time)
+    time = time or 3
+
+    local frame = Instance.new("Frame", notifFrame)
+    frame.Size = UDim2.new(1,0,0,60)
+    frame.BackgroundColor3 = Color3.fromRGB(30,30,30)
+    Instance.new("UICorner", frame)
+
+    local stroke = Instance.new("UIStroke", frame)
+    stroke.Color = Color3.fromRGB(255,200,0)
+
+    local t1 = Instance.new("TextLabel", frame)
+    t1.Size = UDim2.new(1,0,0.4,0)
+    t1.Text = title
+    t1.TextColor3 = Color3.fromRGB(255,200,0)
+    t1.BackgroundTransparency = 1
+    t1.TextScaled = true
+
+    local t2 = Instance.new("TextLabel", frame)
+    t2.Size = UDim2.new(1,0,0.6,0)
+    t2.Position = UDim2.new(0,0,0.4,0)
+    t2.Text = text
+    t2.TextColor3 = Color3.new(1,1,1)
+    t2.BackgroundTransparency = 1
+    t2.TextScaled = true
+
+    notifFrame:TweenPosition(UDim2.new(0,10,0,0),"Out","Quart",0.4,true)
+
+    task.delay(time,function()
+        frame:Destroy()
+    end)
+end
+
+Notify("Panda Hub","Script Loaded!",3)
+
+-- CONTAINER
+local container = Instance.new("Frame", main)
+container.Size = UDim2.new(1,0,0.8,0)
+container.Position = UDim2.new(0,0,0.2,0)
+
+-- TABS
+local tabs = {"Main","Player","Auto","Visual","Settings"}
+local pages = {}
+
+for i,v in ipairs(tabs) do
+    local btn = Instance.new("TextButton", container)
+    btn.Size = UDim2.new(0.2,0,0,30)
+    btn.Position = UDim2.new((i-1)*0.2,0,0,0)
+    btn.Text = v
+    btn.BackgroundColor3 = Color3.fromRGB(50,50,50)
+    Instance.new("UICorner", btn)
+
+    local page = Instance.new("Frame", container)
+    page.Size = UDim2.new(1,0,1,-30)
+    page.Position = UDim2.new(0,0,0,30)
+    page.Visible = false
+    pages[v] = page
+
+    btn.MouseButton1Click:Connect(function()
+        for _,p in pairs(pages) do p.Visible = false end
+        page.Visible = true
+    end)
+end
+
+pages["Main"].Visible = true
+
+-- PLAYER SLIDER
+local slider = Instance.new("Frame", pages["Player"])
+slider.Size = UDim2.new(0.8,0,0,25)
+slider.Position = UDim2.new(0.1,0,0.2,0)
+
+local knob = Instance.new("Frame", slider)
+knob.Size = UDim2.new(0,20,1,0)
+
+local dragging = false
+knob.InputBegan:Connect(function() dragging = true end)
+knob.InputEnded:Connect(function() dragging = false end)
+
+mouse.Move:Connect(function()
+    if dragging then
+        local pos = math.clamp((mouse.X - slider.AbsolutePosition.X)/slider.AbsoluteSize.X,0,1)
+        knob.Position = UDim2.new(pos,0,0,0)
+
+        config.speed = math.floor(1 + pos * 300)
+        local hum = getHumanoid()
+        if hum then hum.WalkSpeed = config.speed end
+    end
+end)
+
+-- AUTO
+local autoBtn = Instance.new("TextButton", pages["Auto"])
+autoBtn.Size = UDim2.new(0.4,0,0,40)
+autoBtn.Position = UDim2.new(0.1,0,0.2,0)
+autoBtn.Text = "Auto: OFF"
+
+autoBtn.MouseButton1Click:Connect(function()
+    config.auto = not config.auto
+    autoBtn.Text = "Auto: "..(config.auto and "ON" or "OFF")
+    Notify("Auto", config.auto and "Enabled" or "Disabled",2)
+    save()
+end)
+
+task.spawn(function()
+    while task.wait(config.delay) do
+        if config.auto then
+            print("Auto Running")
+        end
+    end
+end)
+
+-- VISUAL
+local colorBtn = Instance.new("TextButton", pages["Visual"])
+colorBtn.Size = UDim2.new(0.4,0,0,40)
+colorBtn.Position = UDim2.new(0.1,0,0.2,0)
+colorBtn.Text = "Random Color"
+
+colorBtn.MouseButton1Click:Connect(function()
+    main.BackgroundColor3 = Color3.fromRGB(math.random(255),math.random(255),math.random(255))
+end)
